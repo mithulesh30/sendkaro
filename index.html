@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SendKaro - File Sharing Room</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <h1>📁 SendKaro</h1>
+                <p>Share files instantly in private rooms</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Landing Section -->
+            <section id="landingSection" class="section active">
+                <div class="card">
+                    <h2>Welcome to SendKaro</h2>
+                    <p>Create or join a room to start sharing files</p>
+                    
+                    <div class="action-buttons">
+                        <button id="createRoomBtn" class="btn btn-primary">
+                            <span class="icon">➕</span>
+                            Create Room
+                        </button>
+                        <button id="joinRoomBtn" class="btn btn-secondary">
+                            <span class="icon">🔗</span>
+                            Join Room
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Create Room Section -->
+            <section id="createRoomSection" class="section">
+                <div class="card">
+                    <h2>Create a New Room</h2>
+                    <p>Generate a 6-digit code and QR code for easy sharing</p>
+                    
+                    <button id="generateRoomBtn" class="btn btn-primary">
+                        <span class="icon">🎲</span>
+                        Generate Room Code
+                    </button>
+                    
+                    <div id="roomCodeDisplay" class="room-code-display hidden">
+                        <div class="code-container">
+                            <h3>Your Room Code:</h3>
+                            <div class="room-code" id="roomCode"></div>
+                            <button id="copyCodeBtn" class="btn btn-small">📋 Copy</button>
+                        </div>
+                        
+                        <div class="qr-container">
+                            <h3>QR Code:</h3>
+                            <div id="qrcode"></div>
+                        </div>
+                        
+                        <button id="enterRoomBtn" class="btn btn-success">
+                            <span class="icon">➡️</span>
+                            Enter Room
+                        </button>
+                    </div>
+                    
+                    <button id="backToLandingBtn" class="btn btn-back">← Back</button>
+                </div>
+            </section>
+
+            <!-- Join Room Section -->
+            <section id="joinRoomSection" class="section">
+                <div class="card">
+                    <h2>Join a Room</h2>
+                    <p>Enter the 6-digit room code to join</p>
+                    
+                    <div class="input-group">
+                        <input type="text" id="roomCodeInput" placeholder="Enter 6-digit code" maxlength="6" class="input-field">
+                        <button id="joinBtn" class="btn btn-primary">Join</button>
+                    </div>
+                    
+                    <div class="divider">OR</div>
+                    
+                    <div class="qr-scanner">
+                        <button id="scanQRBtn" class="btn btn-secondary">
+                            <span class="icon">📷</span>
+                            Scan QR Code
+                        </button>
+                    </div>
+                    
+                    <button id="backToLandingFromJoinBtn" class="btn btn-back">← Back</button>
+                </div>
+            </section>
+
+            <!-- Room Section -->
+            <section id="roomSection" class="section">
+                <div class="room-header">
+                    <div class="room-info">
+                        <h2>Room: <span id="currentRoomCode"></span></h2>
+                        <p id="participantCount">1 participant</p>
+                    </div>
+                    <button id="leaveRoomBtn" class="btn btn-danger">Leave Room</button>
+                </div>
+
+                <div class="room-content">
+                    <!-- File Upload Area -->
+                    <div class="upload-area">
+                        <div class="upload-zone" id="uploadZone">
+                            <div class="upload-icon">📤</div>
+                            <h3>Drop files here or click to upload</h3>
+                            <p>Supported: PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, TXT, and more</p>
+                            <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.text,.rtf">
+                        </div>
+                    </div>
+
+                    <!-- Files List -->
+                    <div class="files-section">
+                        <h3>Shared Files</h3>
+                        <div id="filesList" class="files-list">
+                            <div class="empty-state">
+                                <p>No files shared yet. Be the first to upload!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="loading-overlay hidden">
+            <div class="spinner"></div>
+            <p>Processing...</p>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toastContainer" class="toast-container"></div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-storage.js";
+
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCRlI4R1rZHr0HTq7ySyd7E8UVSXtDzMQI",
+            authDomain: "sendmayo.firebaseapp.com",
+            projectId: "sendmayo",
+            storageBucket: "sendmayo.firebasestorage.app",
+            messagingSenderId: "160774628927",
+            appId: "1:160774628927:web:2b4b7fe66c5ccecd6c7a8a"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+
+        // Make Firebase services available globally
+        window.firebaseDB = db;
+        window.firebaseStorage = storage;
+    </script>
+
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- Main Application Script -->
+    <script src="script.js"></script>
+</body>
+</html>

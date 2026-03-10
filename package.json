@@ -1,0 +1,22 @@
+{
+  "name": "sendkaro",
+  "version": "1.0.0",
+  "description": "A file sharing website with room-based functionality",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve .",
+    "build": "echo 'Build complete - static files ready'",
+    "dev": "npx serve . -l 3000"
+  },
+  "keywords": [
+    "file-sharing",
+    "firebase",
+    "real-time",
+    "web-app"
+  ],
+  "author": "SendKaro Team",
+  "license": "MIT",
+  "devDependencies": {
+    "serve": "^14.2.1"
+  }
+}
